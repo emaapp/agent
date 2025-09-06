@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EMA • Agents</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/emaapp/ema/refs/heads/main/logo/logo_main.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-white text-gray-800 text-sm leading-tight">
+  <!-- Header -->
+  <header class="w-full sticky top-0 z-40 bg-white border-b border-gray-200">
+    <div class="max-w-md mx-auto px-3 py-2 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <img src="https://raw.githubusercontent.com/emaapp/ema/refs/heads/main/logo/logo_main.png" class="w-6 h-6" alt="EMA">
+        <span class="font-semibold text-base">EMA</span>
+      </div>
+      <a href="home.html" class="text-blue-600 hover:underline text-sm">Home</a>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-md mx-auto px-3 py-3">
+    <h1 class="text-lg font-bold mb-3">Agents by District</h1>
+    <div id="agentsList" class="space-y-3">
+      <p class="text-gray-500">Loading agents…</p>
+    </div>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getDatabase, ref, get, child } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAIqO8zSyUiYYHe-vBMozYYrQs6Br8rt68",
+      authDomain: "project-ema-998cd.firebaseapp.com",
+      databaseURL: "https://project-ema-998cd-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "project-ema-998cd",
+      storageBucket: "project-ema-998cd.firebasestorage.app",
+      messagingSenderId: "356739398551",
+      appId: "1:356739398551:web:df3f900d8d7a07c38e22d2"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const agentsList = document.getElementById("agentsList");
+
+    const allDistricts = [
+      "Ampara","Anuradhapura","Badulla","Batticaloa","Colombo","Galle","Gampaha",
+      "Hambantota","Jaffna","Kalutara","Kandy","Kegalle","Kilinochchi","Kurunegala",
+      "Mannar","Matale","Matara","Monaragala","Mullaitivu","Nuwara Eliya",
+      "Polonnaruwa","Puttalam","Ratnapura","Trincomalee","Vavuniya"
+    ];
+
+    async function loadAgents() {
+      try {
+        const snapshot = await get(child(ref(db), "users"));
+        const data = snapshot.exists() ? snapshot.val() : {};
+
+        const districts = {};
+        allDistricts.forEach(d => (districts[d] = []));
+
+        Object.values(data).forEach(user => {
+          if (user.agent && user.agent.name && user.agent.phone) {
+            const d = allDistricts.includes(user.agent.district)
+              ? user.agent.district
+              : "Unknown District";
+            if (!districts[d]) districts[d] = [];
+            districts[d].push(user.agent);
+          }
+        });
+
+        agentsList.innerHTML = "";
+        Object.keys(districts).sort().forEach(district => {
+          const agents = districts[district];
+          const section = document.createElement("div");
+          section.className = "border-b border-gray-200 pb-2";
+          section.innerHTML = `
+            <h2 class="font-semibold text-gray-700">${district}</h2>
+            ${
+              agents.length > 0
+              ? `<ul class="pl-3 mt-1 space-y-1">
+                   ${agents.map(a => `
+                     <li class="flex justify-between">
+                       <span>${a.name}</span>
+                       <a href="tel:${a.phone}" class="text-blue-600">${a.phone}</a>
+                     </li>
+                   `).join("")}
+                 </ul>`
+              : `<p class="pl-3 text-gray-400 text-sm">No agents</p>`
+            }
+          `;
+          agentsList.appendChild(section);
+        });
+      } catch (e) {
+        agentsList.innerHTML = "<p class='text-red-500'>Failed to load agents.</p>";
+        console.error(e);
+      }
+    }
+
+    loadAgents();
+  </script>
+</body>
+</html>
